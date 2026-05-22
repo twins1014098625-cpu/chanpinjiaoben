@@ -1,0 +1,1575 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 智能专业分镜脚本生成器</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans SC', sans-serif;
+        }
+        /* 自定义滚动条 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+        /* 打印样式适配 */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background: white !important;
+                color: black !important;
+            }
+            .print-card {
+                break-inside: avoid;
+                border: 1px solid #ccc !important;
+                background: white !important;
+                color: black !important;
+            }
+            .print-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 1rem !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased">
+
+    <div id="root" class="flex flex-col min-h-screen"></div>
+
+    <!-- React and Babel for production/standalone compilation -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        const STYLE_PRESETS = [
+            { id: 'cinematic_product', name: '💎 商业产品渲染 (Studio)', promptSuffix: "professional product design render, commercial product visualization, master studio lightning, cinematic product shot, octane render, keyshot output style, immaculate reflections, extremely detailed" },
+            { id: 'pencil', name: '✏️ 黑白铅笔手绘', promptSuffix: "professional black and white storyboard sketch, pencil rendering, shading, detailed outline, cinematic storyboard sketch" },
+            { id: 'cinematic', name: '🎬 电影级写实', promptSuffix: "cinematic cinematic movie scene, photorealistic, 8k, dramatic lighting, high dynamic range, masterfully shot, movie frame composition, cobalt blue aesthetic color" },
+            { id: 'anime', name: '🌸 日系动漫原画', promptSuffix: "detailed anime layout storyboard style, clean lineart, vibrant keyscene color palette, anime film keyframe concept art" },
+            { id: 'cyberpunk', name: '🌆 科幻概念设计', promptSuffix: "futuristic cyberpunk sci-fi conceptual art, high contrast neon blue lighting, industrial digital paint concept board" },
+        ];
+
+        const RATIO_PRESETS = [
+            { id: '16:9', name: '16:9 宽画幅', aspect: 'aspect-video', width: 480, height: 270 },
+            { id: '9:16', name: '9:16 竖屏广告', aspect: 'aspect-[9/16] max-w-[220px] mx-auto', width: 270, height: 480 },
+            { id: '4:3', name: '4:3 经典视角', aspect: 'aspect-[4/3]', width: 400, height: 300 }
+        ];
+
+        const SCRIPT_TEMPLATES = [
+            {
+                title: "🪐 赛博朋克：雨夜潜行",
+                text: "一名义体改造的深夜速递员骑着重力摩托，在霓虹闪烁、细雨连绵的赛博朋克高空轨道中疾驰。他需要将发光的神秘基因芯片送至底层贫民窟的黑市医生手中。突然，雷达亮起红光，两架武装无人机从上方逼近进行拦截。他一个急转弯俯冲进狭窄、充满招牌的管道缝隙中，险险甩掉无人机，最终降落在隐蔽的诊所前。"
+            },
+            {
+                title: "⚔️ 奇幻史诗：石中剑崛起",
+                text: "少年亚瑟在破晓的浓雾中穿过神秘的废墟。在一座荒废的祭坛中央，一柄闪耀着金色符文的巨剑直直插入坚硬的黑石之中。他深吸一口气，双手紧握剑柄。刹那间云开雾散，万道晨光突破层云汇聚在剑身上。随着他用力拔出，金色气浪向四周激荡，整片森林的飞鸟齐鸣，预示着新王的诞生。"
+            }
+        ];
+
+        const PRODUCT_PRESETS = [
+            {
+                name: "📱 未来折叠屏手机旗舰",
+                params: {
+                    subject: "智能折叠屏高端旗舰手机",
+                    proportion: "机身极致纤薄，折叠后19.5:9，单手可握；展开呈 8:7 黄金比例无痕大屏",
+                    details: "水滴微雕无缝铰链、环绕式一体化微晶镜头模组、哑光金属微钻雕刻按键",
+                    materialColor: "钛合金枪蓝色边框、纳米级3D幻彩磨砂玻璃背板、亮蓝色金属铰链标志",
+                    composition: "45度对称俯角构图、动态环绕推轨、微距铰链开合细节、多机型矩阵阶梯排列",
+                    lightingBg: "极简深空无尽暗调背景、悬浮发光微尘、三点式高反差边缘偏冷蓝色轮廓光、柔和长阴影",
+                    brandAura: "奢华科技、低调内敛、包豪斯极简美学、先锋主义",
+                    negativeConstraints: "绝对不要廉价塑料反光、杜绝杂乱桌面背景、无高噪点渲染、避免廉价金属贴片观感"
+                }
+            },
+            {
+                name: "⚡ 纯电未来超级跑车",
+                params: {
+                    subject: "未来主义纯电超级概念跑车",
+                    proportion: "超低风阻宽体轿跑比例、流线型水滴座舱、巨型轻量化空气动力学轮毂",
+                    details: "隐藏式激光雷达、主动升降碳纤维尾翼、环绕式贯穿LED矢量蓝色尾灯、雕塑感前铲",
+                    materialColor: "哑光钛灰金属漆、外露式碳纤维编织纹理、流光电光蓝卡钳与氛围灯条",
+                    composition: "超低视角仰攻推镜头、动态虚化跟摆镜头、三四分侧面透视构图、俯瞰极速冲刺尾迹",
+                    lightingBg: "暗黑色工业极简摄影棚、斜向掠过式冷蓝条形面光源、轮毂边缘高光反射、无噪点地面",
+                    brandAura: "速度与激情、科技巅峰、奢华运动、冷酷机械张力",
+                    negativeConstraints: "不出现杂乱自然环境、绝不要老旧汽车部件、无变形比例、避免低劣CG质感与模糊反光"
+                }
+            },
+            {
+                name: "🏺 极奢极简香水瓶身",
+                params: {
+                    subject: "艺术大师联名款极简中性香水瓶",
+                    proportion: "几何方圆融合形态、厚壁重质玻璃水晶瓶身、1:1对称结构比例",
+                    details: "磁吸式实木天然大理石纹瓶盖、瓶身中央凹陷金属微雕品牌浮雕徽章、精细喷头细雾",
+                    materialColor: "晶莹剔透深邃海蓝色液体、拉丝钛银色瓶盖、雾面黑色极简标签",
+                    composition: "正面极致对称中心构图、低速升格特写（液体在瓶内摇晃振荡）、微距捕捉晶莹玻璃边缘折射",
+                    lightingBg: "冷灰色极简微水泥背景、一缕清晨斜射冷光（窗影丁达尔效应）、水波纹折射倒影、温润柔焦",
+                    brandAura: "高贵慵懒、自然诗意、艺术解构、永恒低调",
+                    negativeConstraints: "千万不要花哨彩虹色光、杜绝高饱和廉价塑料盖、无生硬边缘硬光、不出现乱反射杂质"
+                }
+            }
+        ];
+
+        const Icons = {
+            Sparkles: () => (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
+            ),
+            Grid: () => (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+            ),
+            List: () => (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            ),
+            Download: () => (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            ),
+            Image: () => (
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            ),
+            Edit: () => (
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            ),
+            Settings: () => (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            ),
+            Magic: () => (
+                <svg className="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+            ),
+            PhotoExport: () => (
+                <svg className="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+            ),
+            TextExport: () => (
+                <svg className="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+            )
+        };
+
+        function App() {
+            const [mode, setMode] = useState('narrative'); // 'narrative' (影视) or 'product' (产品美学)
+            const [inputText, setInputText] = useState(SCRIPT_TEMPLATES[0].text);
+            
+            // AI product extraction sentence state
+            const [productInputText, setProductInputText] = useState('一款具有无边框透明光感曲面、钛合金超轻框架、磁吸模块化镜腿的极简科技感未来AR智能眼镜。');
+            const [isExtractingDimensions, setIsExtractingDimensions] = useState(false);
+
+            // Structured 8 parameters for product visualization
+            const [productParams, setProductParams] = useState({
+                subject: PRODUCT_PRESETS[0].params.subject,
+                proportion: PRODUCT_PRESETS[0].params.proportion,
+                details: PRODUCT_PRESETS[0].params.details,
+                materialColor: PRODUCT_PRESETS[0].params.materialColor,
+                composition: PRODUCT_PRESETS[0].params.composition,
+                lightingBg: PRODUCT_PRESETS[0].params.lightingBg,
+                brandAura: PRODUCT_PRESETS[0].params.brandAura,
+                negativeConstraints: PRODUCT_PRESETS[0].params.negativeConstraints
+            });
+
+            const [uploadedImages, setUploadedImages] = useState([]); // Array of { id, base64, mimeType, previewUrl }
+            const [layout, setLayout] = useState('2x2'); // 2x2, 3x3, 4x4, 5x5
+            const [artStyle, setArtStyle] = useState('cinematic_product');
+            const [aspectRatio, setAspectRatio] = useState('16:9');
+            
+            const [frames, setFrames] = useState([]);
+            const [isGeneratingScript, setIsGeneratingScript] = useState(false);
+            const [isMergingImages, setIsMergingImages] = useState(false);
+            const [activeTab, setActiveTab] = useState('grid'); // grid, list
+            const [customApiKey, setCustomApiKey] = useState('');
+            const [imageGenerationProgress, setImageGenerationProgress] = useState({}); 
+            const [editingFrame, setEditingFrame] = useState(null); 
+            const [notification, setNotification] = useState(null);
+
+            const getTargetFrameCount = (layoutStr) => {
+                switch (layoutStr) {
+                    case '2x2': return 4;
+                    case '3x3': return 9;
+                    case '4x4': return 16;
+                    case '5x5': return 25;
+                    default: return 4;
+                }
+            };
+
+            const triggerNotification = (message, type = 'success') => {
+                setNotification({ message, type });
+                setTimeout(() => setNotification(null), 4000);
+            };
+
+            const handleExtractDimensions = async () => {
+                if (!productInputText.trim()) {
+                    triggerNotification('请先在最顶部输入产品的一句话创意构想描述！', 'error');
+                    return;
+                }
+                setIsExtractingDimensions(true);
+                triggerNotification('正在通过智能多模态语义解析 8 维设计参数...', 'info');
+
+                const systemPrompt = `You are a world-class industrial design director and commercial cinematic advertising expert.
+                Your task is to analyze the user's short product description and extract/generate 8 precise dimensions for a high-end cinematic advertising storyboard.
+                Return ONLY a JSON object with these keys:
+                {
+                  "subject": "产品主体 (Brief product subject)",
+                  "proportion": "形态比例 (Aesthetic geometry, proportion, form analysis, thickness)",
+                  "details": "结构细节 (Precision components, buttons, micro carvings, joints, screen curved edges)",
+                  "materialColor": "材质颜色 (Specific premium textures, polished metal, titanium, sandblasted frosted glass, color palettes)",
+                  "composition": "机位构图 (Studio cinematic layouts, dramatic sweep tracks, macro lens angles)",
+                  "lightingBg": "光线背景 (Studio lighting style, soft box shadow, refraction caustics, minimalist background environment)",
+                  "brandAura": "品牌气质 (Brand philosophy, e.g., Leica-like minimalism, Apple premium tech, Bauhaus)",
+                  "negativeConstraints": "负面约束 (Things to strictly avoid, such as cheap plastic shine, messy background, low contrast, blur, noise)"
+                }
+                Expand the user's simple input into highly descriptive, industry-standard, and visually descriptive terms in Chinese. No markdown wrapping.`;
+
+                try {
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${customApiKey}`;
+                    
+                    const payload = {
+                        contents: [{ parts: [{ text: `Analyze and extract the 8 dimensions for: "${productInputText}"` }] }],
+                        generationConfig: {
+                            responseMimeType: "application/json",
+                            responseSchema: {
+                                type: "OBJECT",
+                                properties: {
+                                    subject: { type: "STRING" },
+                                    proportion: { type: "STRING" },
+                                    details: { type: "STRING" },
+                                    materialColor: { type: "STRING" },
+                                    composition: { type: "STRING" },
+                                    lightingBg: { type: "STRING" },
+                                    brandAura: { type: "STRING" },
+                                    negativeConstraints: { type: "STRING" }
+                                },
+                                required: ["subject", "proportion", "details", "materialColor", "composition", "lightingBg", "brandAura", "negativeConstraints"]
+                            }
+                        },
+                        systemInstruction: {
+                            parts: [{ text: systemPrompt }]
+                        }
+                    };
+
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`API 异常, 状态码: ${response.status}`);
+                    }
+
+                    const data = await response.json();
+                    const textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                    const parsedDimensions = JSON.parse(textResponse);
+
+                    setProductParams({
+                        subject: parsedDimensions.subject,
+                        proportion: parsedDimensions.proportion,
+                        details: parsedDimensions.details,
+                        materialColor: parsedDimensions.materialColor,
+                        composition: parsedDimensions.composition,
+                        lightingBg: parsedDimensions.lightingBg,
+                        brandAura: parsedDimensions.brandAura,
+                        negativeConstraints: parsedDimensions.negativeConstraints
+                    });
+
+                    triggerNotification('🎉 成功解构 8 维设计参数！您可以点击预览下方表单，微调满意后一键生成高精分镜。', 'success');
+                } catch (error) {
+                    console.error("解构提取异常:", error);
+                    triggerNotification(`解析提取失败: ${error.message}`, 'error');
+                } finally {
+                    setIsExtractingDimensions(false);
+                }
+            };
+
+            const handleImageUpload = (e) => {
+                const files = Array.from(e.target.files);
+                if (!files.length) return;
+
+                const remainingCapacity = 5 - uploadedImages.length;
+                if (remainingCapacity <= 0) {
+                    triggerNotification('最多只能上传 5 张参考图哦', 'error');
+                    return;
+                }
+
+                const filesToUpload = files.slice(0, remainingCapacity);
+                if (files.length > remainingCapacity) {
+                    triggerNotification(`单次上传过多，仅为您导入前 ${remainingCapacity} 张图片`, 'info');
+                }
+
+                filesToUpload.forEach(file => {
+                    if (!file.type.startsWith('image/')) {
+                        triggerNotification(`文件 ${file.name} 格式不正确，必须是图片格式`, 'error');
+                        return;
+                    }
+
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        const base64Data = reader.result.split(',')[1];
+                        setUploadedImages(prev => [
+                            ...prev,
+                            {
+                                id: Date.now() + Math.random(),
+                                base64: base64Data,
+                                mimeType: file.type,
+                                previewUrl: reader.result
+                            }
+                        ]);
+                        triggerNotification(`参考图片 [${file.name}] 导入成功！`, 'success');
+                    };
+                    reader.onerror = () => {
+                        triggerNotification('图片读取失败，请重新选择', 'error');
+                    };
+                    reader.readAsDataURL(file);
+                });
+            };
+
+            const handleRemoveUploadedImage = (id) => {
+                setUploadedImages(prev => prev.filter(img => img.id !== id));
+                triggerNotification('参考图片已移除', 'info');
+            };
+
+            const handleGenerateScript = async () => {
+                setIsGeneratingScript(true);
+                const targetCount = getTargetFrameCount(layout);
+                
+                let notifyMsg = `开始进行AI分镜拆解...目标数: ${targetCount} 镜`;
+                if (uploadedImages.length > 0) {
+                    notifyMsg += `（已挂载 ${uploadedImages.length} 张参考图作为视觉锚点）`;
+                }
+                triggerNotification(notifyMsg, 'info');
+
+                let systemPrompt = '';
+                let userPromptContent = '';
+
+                if (mode === 'narrative') {
+                    systemPrompt = `You are an elite director and cinematographer. Analyze the narrative input and decompose it into exactly ${targetCount} continuous, logically connected story keyframes.
+                    Return ONLY a JSON array containing exactly ${targetCount} elements. No markdown backticks.
+                    Each element must follow this JSON schema:
+                    {
+                      "frameNum": number (starting from 1),
+                      "cameraAngle": "景别与镜头运动 (e.g. 仰角推镜头 / 中景手持跟踪)",
+                      "visualDescription": "极其详细的画面内容描述 (In Chinese)",
+                      "audioDialogue": "旁白、台词、音效或环境声 (In Chinese)",
+                      "imagePrompt": "A highly detailed English image generation prompt. Maintain consistency of characters and background."
+                    }`;
+                    
+                    userPromptContent = `Generate a ${targetCount}-frame storyboard sequence for this narrative concept: "${inputText || 'Explore the scenario'}"`;
+                } else {
+                    systemPrompt = `You are a world-class Industrial Design Visual Director and high-end commercial cinematographer.
+                    Your task is to analyze the product concept defined by the following 8 strict dimensions and construct exactly ${targetCount} sequentially structured storyboard frames to showcase this product in a cinematic commercial reveal sequence.
+                    
+                    Here are the 8 product dimensions you must strictly adhere to:
+                    1. 产品主体 (Product Subject)
+                    2. 形态比例 (Form & Proportion)
+                    3. 结构细节 (Structural Details)
+                    4. 材质颜色 (Material & Colors)
+                    5. 机位构图 (Camera & Composition)
+                    6. 光线背景 (Lighting & Background)
+                    7. 品牌气质 (Brand Aura)
+                    8. 负面约束 (Negative Constraints - Do not display these features; instead, describe premium positive alternatives in prompt details).
+
+                    Ensure extreme aesthetic precision, premium visual values, matching studio light reflections, perfect product rendering quality, and extreme consistency of the product across all ${targetCount} frames.
+                    Return ONLY a JSON array containing exactly ${targetCount} elements (No markdown backticks in raw JSON).
+                    Each element must follow this JSON schema:
+                    {
+                      "frameNum": number (starting from 1),
+                      "cameraAngle": "产品摄影机位与运动方式 (e.g. 45度俯视旋转推镜头 / 黄金微距镜头描摹铰链)",
+                      "visualDescription": "产品大片级画面视觉设定描述 (In Chinese, elaborate on reflections, material physics, studio background, and precise structural action matching the 8 dimensions)",
+                      "audioDialogue": "极奢感商业解说词、高端纯乐或环境科技声效 (In Chinese)",
+                      "imagePrompt": "A highly detailed English image generation prompt of commercial studio render. Use terms like 'octane render', '120mm macro lens', 'premium studio lighting', 'minimalist backdrop', and describe the exact colors, metallic titanium/brushed glass surfaces, and pristine textures. Embed the negative constraints implicitly (e.g. prompt 'spotless dust-free perfection, smooth matte surfaces')."
+                    }`;
+
+                    userPromptContent = `Generate an industrial design showcase storyboard with exactly ${targetCount} frames using these 8 dimensions:
+                    - Product Subject: ${productParams.subject}
+                    - Form/Proportion: ${productParams.proportion}
+                    - Structural Details: ${productParams.details}
+                    - Materials/Colors: ${productParams.materialColor}
+                    - Camera/Composition: ${productParams.composition}
+                    - Lighting/Background: ${productParams.lightingBg}
+                    - Brand Aura: ${productParams.brandAura}
+                    - Negative Constraints: ${productParams.negativeConstraints}`;
+                }
+
+                try {
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${customApiKey}`;
+                    
+                    const parts = [];
+                    if (uploadedImages.length > 0) {
+                        userPromptContent += ` [Visual Reference Anchors attached. There are ${uploadedImages.length} uploaded reference images. Treat these uploaded images as key references of this product/story sequence. Inherit their visual properties, color, layout, and style flawlessly to maintain extreme consistency across the entire storyboard.]`;
+                        uploadedImages.forEach(img => {
+                            parts.push({
+                                inlineData: {
+                                    mimeType: img.mimeType,
+                                    data: img.base64
+                                }
+                            });
+                        });
+                    }
+
+                    parts.push({ text: userPromptContent });
+
+                    const payload = {
+                        contents: [{ parts: parts }],
+                        generationConfig: {
+                            responseMimeType: "application/json",
+                            responseSchema: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        frameNum: { type: "INTEGER" },
+                                        cameraAngle: { type: "STRING" },
+                                        visualDescription: { type: "STRING" },
+                                        audioDialogue: { type: "STRING" },
+                                        imagePrompt: { type: "STRING" }
+                                    },
+                                    required: ["frameNum", "cameraAngle", "visualDescription", "audioDialogue", "imagePrompt"]
+                                }
+                            }
+                        },
+                        systemInstruction: {
+                            parts: [{ text: systemPrompt }]
+                        }
+                    };
+
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`API 异常, 状态码: ${response.status}`);
+                    }
+
+                    const data = await response.json();
+                    const textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                    const parsedFrames = JSON.parse(textResponse);
+
+                    const initializedFrames = parsedFrames.map(f => ({
+                        ...f,
+                        id: f.frameNum,
+                        imageUrl: null
+                    }));
+
+                    setFrames(initializedFrames);
+                    triggerNotification('分镜脚本框架拆解成功！您可以检查细节或一键批量手绘渲染。', 'success');
+                } catch (error) {
+                    console.error("生成异常:", error);
+                    triggerNotification(`脚本生成失败: ${error.message}`, 'error');
+                } finally {
+                    setIsGeneratingScript(false);
+                }
+            };
+
+            const handleGenerateImage = async (frameIndex) => {
+                const targetFrame = frames[frameIndex];
+                if (!targetFrame) return;
+
+                setImageGenerationProgress(prev => ({ ...prev, [targetFrame.id]: 'loading' }));
+                const selectedStyle = STYLE_PRESETS.find(s => s.id === artStyle) || STYLE_PRESETS[0];
+                const cleanBasePrompt = targetFrame.imagePrompt.replace(/[,\.]*$/, '');
+                const finalPrompt = `${cleanBasePrompt}, ${selectedStyle.promptSuffix}`;
+
+                try {
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${customApiKey}`;
+                    
+                    const payload = {
+                        instances: [
+                            { prompt: finalPrompt }
+                        ],
+                        parameters: {
+                            sampleCount: 1,
+                            aspectRatio: aspectRatio === '16:9' ? '16:9' : (aspectRatio === '9:16' ? '9:16' : '4:3')
+                        }
+                    };
+
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`制图请求失败, 状态码: ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    const base64Encoded = result.predictions?.[0]?.bytesBase64Encoded;
+
+                    if (base64Encoded) {
+                        const imgUrl = `data:image/png;base64,${base64Encoded}`;
+                        
+                        setFrames(prev => {
+                            const updated = [...prev];
+                            updated[frameIndex] = { ...updated[frameIndex], imageUrl: imgUrl };
+                            return updated;
+                        });
+
+                        setImageGenerationProgress(prev => ({ ...prev, [targetFrame.id]: 'success' }));
+                        triggerNotification(`第 ${targetFrame.id} 镜画面渲染成功！`, 'success');
+                    } else {
+                        throw new Error('未收到合规的底层图像特征流');
+                    }
+
+                } catch (error) {
+                    console.error("图像生成问题:", error);
+                    setImageGenerationProgress(prev => ({ ...prev, [targetFrame.id]: 'error' }));
+                    triggerNotification(`第 ${targetFrame.id} 镜渲染失败: ${error.message}`, 'error');
+                }
+            };
+
+            const handleGenerateAllImages = async () => {
+                if (frames.length === 0) {
+                    triggerNotification('请先生成分镜大纲脚本框架', 'error');
+                    return;
+                }
+                triggerNotification('正在为您启动批量高精原画渲染，请保持网络连接...', 'info');
+
+                for (let i = 0; i < frames.length; i++) {
+                    await handleGenerateImage(i);
+                    await new Promise(resolve => setTimeout(resolve, 650));
+                }
+            };
+
+            const handleExportOnlyTextScript = () => {
+                if (frames.length === 0) {
+                    triggerNotification('当前没有可以导出的分镜大纲脚本', 'error');
+                    return;
+                }
+                
+                let textResult = `==================================================\n`;
+                textResult += `      《专业智能分镜脚本大纲》- 纯文本文档导出\n`;
+                textResult += `==================================================\n`;
+                textResult += `生成模式: ${mode === 'product' ? '8维高端产品商业广告模式' : '经典叙事影视模式'}\n`;
+                textResult += `排版格式: ${layout} (${frames.length} 个镜头)\n`;
+                textResult += `生成时间: ${new Date().toLocaleString()}\n`;
+                textResult += `--------------------------------------------------\n\n`;
+
+                if (mode === 'product') {
+                    textResult += `[产品美学设定维度]\n`;
+                    textResult += `1. 产品主体: ${productParams.subject}\n`;
+                    textResult += `2. 形态比例: ${productParams.proportion}\n`;
+                    textResult += `3. 结构细节: ${productParams.details}\n`;
+                    textResult += `4. 材质颜色: ${productParams.materialColor}\n`;
+                    textResult += `5. 机位构图: ${productParams.composition}\n`;
+                    textResult += `6. 光线背景: ${productParams.lightingBg}\n`;
+                    textResult += `7. 品牌气质: ${productParams.brandAura}\n`;
+                    textResult += `8. 负面约束: ${productParams.negativeConstraints}\n`;
+                    textResult += `==================================================\n\n`;
+                } else {
+                    textResult += `[原案创意灵感]\n${inputText}\n`;
+                    textResult += `==================================================\n\n`;
+                }
+
+                frames.forEach(frame => {
+                    textResult += `【第 ${frame.frameNum} 镜头】\n`;
+                    textResult += `🎬 [机位运镜]: ${frame.cameraAngle}\n`;
+                    textResult += `👁️ [画面视觉设定]: ${frame.visualDescription}\n`;
+                    textResult += `🔊 [旁白/音效/台词]: ${frame.audioDialogue}\n`;
+                    textResult += `🔑 [AI 英文绘图提示词]: ${frame.imagePrompt}\n`;
+                    textResult += `--------------------------------------------------\n\n`;
+                });
+
+                const dataStr = "data:text/plain;charset=utf-8," + encodeURIComponent(textResult);
+                const downloadAnchor = document.createElement('a');
+                downloadAnchor.setAttribute("href", dataStr);
+                downloadAnchor.setAttribute("download", `storyboard_text_script_${Date.now()}.txt`);
+                document.body.appendChild(downloadAnchor);
+                downloadAnchor.click();
+                downloadAnchor.remove();
+                triggerNotification('纯文本文案脚本导出成功！', 'success');
+            };
+
+            const handleMergeAndExportImage = async () => {
+                if (frames.length === 0) {
+                    triggerNotification('当前没有可以合并的分镜图片', 'error');
+                    return;
+                }
+
+                const hasEmptyImage = frames.some(f => !f.imageUrl);
+                if (hasEmptyImage) {
+                    triggerNotification('警告: 部分分镜尚未绘制原画，拼合长图中未生成的帧将显示为占位色块。', 'info');
+                }
+
+                setIsMergingImages(true);
+                triggerNotification('正在全力拼接并绘制超清带文本合规分镜大图...', 'info');
+
+                try {
+                    let cols = 2;
+                    if (layout === '3x3') cols = 3;
+                    if (layout === '4x4') cols = 4;
+                    if (layout === '5x5') cols = 5;
+
+                    const totalFrames = frames.length;
+                    const rows = Math.ceil(totalFrames / cols);
+
+                    const selectedRatio = RATIO_PRESETS.find(r => r.id === aspectRatio) || RATIO_PRESETS[0];
+                    const imgW = selectedRatio.width;
+                    const imgH = selectedRatio.height;
+
+                    const padding = 20;
+                    const captionHeight = 150; 
+                    const gridItemWidth = imgW + padding * 2;
+                    const gridItemHeight = imgH + captionHeight + padding;
+
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+
+                    canvas.width = cols * gridItemWidth + padding;
+                    canvas.height = rows * gridItemHeight + padding + 100; 
+
+                    ctx.fillStyle = '#090d16'; 
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                    // Tech Blue Header text
+                    ctx.fillStyle = '#3b82f6'; 
+                    ctx.font = 'bold 24px "Microsoft YaHei", sans-serif';
+                    ctx.fillText('DirectorOS 智能拼接分镜脚本大图', padding * 2, 50);
+
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.font = '14px "Microsoft YaHei", sans-serif';
+                    const modeLabel = mode === 'product' ? '8维高端产品商业广告模式' : '经典叙事影视模式';
+                    ctx.fillText(`模式: ${modeLabel}  |  规格: ${layout}  |  画幅比: ${aspectRatio}`, padding * 2, 80);
+
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(padding, 100);
+                    ctx.lineTo(canvas.width - padding, 100);
+                    ctx.stroke();
+
+                    const startY = 120;
+
+                    for (let i = 0; i < totalFrames; i++) {
+                        const frame = frames[i];
+                        const rIndex = Math.floor(i / cols);
+                        const cIndex = i % cols;
+
+                        const itemX = padding + cIndex * gridItemWidth;
+                        const itemY = startY + rIndex * gridItemHeight;
+
+                        ctx.fillStyle = '#0f172a';
+                        ctx.fillRect(itemX, itemY, gridItemWidth - padding, gridItemHeight - padding);
+                        ctx.strokeStyle = '#1e293b';
+                        ctx.lineWidth = 1;
+                        ctx.strokeRect(itemX, itemY, gridItemWidth - padding, gridItemHeight - padding);
+
+                        const renderX = itemX + padding;
+                        const renderY = itemY + padding;
+
+                        if (frame.imageUrl) {
+                            const img = new Image();
+                            img.crossOrigin = "anonymous";
+                            img.src = frame.imageUrl;
+
+                            await new Promise((resolve) => {
+                                img.onload = () => {
+                                    ctx.drawImage(img, renderX, renderY, imgW, imgH);
+                                    resolve();
+                                };
+                                img.onerror = () => {
+                                    ctx.fillStyle = '#1e293b';
+                                    ctx.fillRect(renderX, renderY, imgW, imgH);
+                                    ctx.fillStyle = '#ef4444';
+                                    ctx.font = '12px sans-serif';
+                                    ctx.fillText('图像加载失败', renderX + 20, renderY + imgH / 2);
+                                    resolve();
+                                };
+                            });
+                        } else {
+                            ctx.fillStyle = '#1e293b';
+                            ctx.fillRect(renderX, renderY, imgW, imgH);
+                            ctx.fillStyle = '#64748b';
+                            ctx.font = '12px "Microsoft YaHei", sans-serif';
+                            ctx.fillText('[ 尚未绘制原画分镜 ]', renderX + 30, renderY + imgH / 2);
+                        }
+
+                        const textStartY = renderY + imgH + 20;
+
+                        // Tech Blue badge
+                        ctx.fillStyle = '#60a5fa';
+                        ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
+                        ctx.fillText(`第 #${frame.frameNum} 镜`, renderX, textStartY);
+
+                        ctx.fillStyle = '#38bdf8';
+                        ctx.font = 'bold 11px "Microsoft YaHei", sans-serif';
+                        const camText = `运镜: ${frame.cameraAngle || '默认静止'}`;
+                        ctx.fillText(camText, renderX + 70, textStartY);
+
+                        ctx.fillStyle = '#e2e8f0';
+                        ctx.font = '10px "Microsoft YaHei", sans-serif';
+                        const descriptionText = frame.visualDescription || '无详细内容描述。';
+                        wrapAndDrawText(ctx, `画面: ${descriptionText}`, renderX, textStartY + 20, imgW, 14, 3);
+
+                        ctx.fillStyle = '#94a3b8';
+                        ctx.font = 'italic 10px "Microsoft YaHei", sans-serif';
+                        const audioText = frame.audioDialogue ? `音频: "${frame.audioDialogue}"` : '音频: 无配乐旁白';
+                        wrapAndDrawText(ctx, audioText, renderX, textStartY + 75, imgW, 14, 2);
+                    }
+
+                    const imageURI = canvas.toDataURL("image/png");
+                    const downloadAnchor = document.createElement('a');
+                    downloadAnchor.setAttribute("href", imageURI);
+                    downloadAnchor.setAttribute("download", `storyboard_merged_poster_${Date.now()}.png`);
+                    document.body.appendChild(downloadAnchor);
+                    downloadAnchor.click();
+                    downloadAnchor.remove();
+
+                    triggerNotification('🎉 高清分镜文案合一拼接图成功合成并启动下载！', 'success');
+                } catch (error) {
+                    console.error("合并图生成异常:", error);
+                    triggerNotification(`合并分镜图生成失败: ${error.message}`, 'error');
+                } finally {
+                    setIsMergingImages(false);
+                }
+            };
+
+            const wrapAndDrawText = (context, text, x, y, maxWidth, lineHeight, maxLines) => {
+                const words = text.split('');
+                let line = '';
+                let lineCount = 0;
+
+                for (let n = 0; n < words.length; n++) {
+                    let testLine = line + words[n];
+                    let metrics = context.measureText(testLine);
+                    let testWidth = metrics.width;
+
+                    if (testWidth > maxWidth && n > 0) {
+                        context.fillText(line, x, y);
+                        line = words[n];
+                        y += lineHeight;
+                        lineCount++;
+                        if (lineCount >= maxLines - 1) {
+                            context.fillText(line + words.slice(n + 1).join('').substring(0, 10) + '...', x, y);
+                            return;
+                        }
+                    } else {
+                        line = testLine;
+                    }
+                }
+                context.fillText(line, x, y);
+            };
+
+            const handleExportJSON = () => {
+                if (frames.length === 0) return;
+                const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(frames, null, 2));
+                const downloadAnchor = document.createElement('a');
+                downloadAnchor.setAttribute("href", dataStr);
+                downloadAnchor.setAttribute("download", `storyboard_product_${layout}.json`);
+                document.body.appendChild(downloadAnchor);
+                downloadAnchor.click();
+                downloadAnchor.remove();
+            };
+
+            const handlePrint = () => {
+                window.print();
+            };
+
+            const loadPreset = (preset) => {
+                setProductParams({ ...preset.params });
+                triggerNotification(`已导入: ${preset.name} 的8维美学参考。`, 'info');
+            };
+
+            const handleUpdateFrameDetails = (index, key, value) => {
+                setFrames(prev => {
+                    const next = [...prev];
+                    next[index] = { ...next[index], [key]: value };
+                    return next;
+                });
+            };
+
+            return (
+                <div className="flex flex-col min-h-screen">
+                    {}
+                    <header className="border-b border-slate-800 bg-slate-900 px-6 py-4 flex flex-col md:flex-row items-center justify-between no-print sticky top-0 z-50 gap-4">
+                        <div className="flex items-center gap-3">
+                            <div className="bg-blue-600 text-slate-100 p-2 rounded-lg font-bold flex items-center justify-center shadow-lg shadow-blue-500/10">
+                                <Icons.Sparkles />
+                            </div>
+                            <div>
+                                <h1 className="text-lg font-bold tracking-wider text-slate-100 flex items-center gap-2">
+                                    DirectorOS <span className="text-xs bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded border border-blue-500/30 font-mono">PRODUCT AD PRO v2.5</span>
+                                </h1>
+                                <p className="text-xs text-slate-400">工业美学 · 多维商业分镜及摄影原画大师系统</p>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto justify-end">
+                            <div className="flex items-center gap-2 bg-slate-950/80 rounded-lg px-3 py-1.5 border border-slate-800 text-xs w-full sm:w-auto">
+                                <Icons.Settings />
+                                <input 
+                                    type="password" 
+                                    placeholder="Gemini API Key" 
+                                    className="bg-transparent border-none text-slate-100 placeholder-slate-600 outline-none w-full sm:w-44 font-mono text-[11px]"
+                                    value={customApiKey}
+                                    onChange={(e) => setCustomApiKey(e.target.value)}
+                                />
+                            </div>
+                            
+                            {frames.length > 0 && (
+                                <div className="flex gap-2">
+                                    <button 
+                                        onClick={handlePrint}
+                                        className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-2 border border-slate-700"
+                                    >
+                                        打印/导出 A4 分镜图
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    </header>
+
+                    {/* Notification Toast */}
+                    {notification && (
+                        <div className="fixed bottom-6 right-6 z-50 transition-all transform animate-bounce">
+                            <div className={`px-4 py-3 rounded-lg shadow-2xl border flex items-center gap-3 text-sm font-medium ${
+                                notification.type === 'error' ? 'bg-red-950 border-red-500/30 text-red-200' : 
+                                notification.type === 'info' ? 'bg-sky-950 border-sky-500/30 text-sky-200' :
+                                'bg-slate-900 border-emerald-500/30 text-emerald-300'
+                            }`}>
+                                <div className="w-2 h-2 rounded-full bg-current"></div>
+                                <span>{notification.message}</span>
+                            </div>
+                        </div>
+                    )}
+
+                    {}
+                    <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+                        
+                        <aside className="w-full lg:w-[450px] bg-slate-900/40 border-r border-slate-800/80 p-5 flex flex-col gap-5 no-print overflow-y-auto shrink-0">
+                            
+                            {/* Generation Mode Switch */}
+                            <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-800">
+                                <button 
+                                    onClick={() => setMode('narrative')}
+                                    className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
+                                        mode === 'narrative' 
+                                        ? 'bg-slate-800 text-blue-400 border border-slate-700' 
+                                        : 'text-slate-400 hover:text-slate-200'
+                                    }`}
+                                >
+                                    🎬 影视剧作故事模式
+                                </button>
+                                <button 
+                                    onClick={() => setMode('product')}
+                                    className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
+                                        mode === 'product' 
+                                        ? 'bg-slate-800 text-blue-400 border border-slate-700' 
+                                        : 'text-slate-400 hover:text-slate-200'
+                                    }`}
+                                >
+                                    📐 8维商业产品模式
+                                </button>
+                            </div>
+
+                            {/* Mode Specific Inputs */}
+                            {mode === 'narrative' ? (
+                                <div className="flex flex-col gap-2">
+                                    <label className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">1. 输入故事创意剧作</label>
+                                    <div className="flex gap-1.5 flex-wrap my-1">
+                                        {SCRIPT_TEMPLATES.map((tpl, idx) => (
+                                            <button 
+                                                key={idx}
+                                                onClick={() => setInputText(tpl.text)}
+                                                className="text-[10px] bg-slate-900 hover:bg-slate-800 border border-slate-800 px-2.5 py-1 rounded-full transition text-slate-300 hover:text-blue-400 hover:border-blue-500/30"
+                                            >
+                                                {tpl.title}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <textarea
+                                        className="w-full h-32 bg-slate-900/90 border border-slate-800 focus:border-blue-500 rounded-xl p-3 text-xs text-slate-200 placeholder-slate-600 outline-none transition resize-none leading-relaxed"
+                                        placeholder="在这里粘贴或撰写您的故事大纲..."
+                                        value={inputText}
+                                        onChange={(e) => setInputText(e.target.value)}
+                                    />
+                                </div>
+                            ) : (
+                                <div className="flex flex-col gap-3">
+                                    <div className="bg-gradient-to-br from-blue-500/10 to-slate-900/90 border border-blue-500/30 rounded-2xl p-3 flex flex-col gap-2">
+                                        <div className="flex justify-between items-center">
+                                            <span className="text-[11px] text-blue-300 font-bold uppercase tracking-wider flex items-center gap-1">
+                                                <Icons.Magic />
+                                                <span>1. 一句话创意智能提炼 8 维</span>
+                                            </span>
+                                        </div>
+                                        <textarea
+                                            className="w-full h-20 bg-slate-950/90 border border-slate-800 focus:border-blue-500 rounded-xl p-2 text-xs text-slate-200 placeholder-slate-600 outline-none transition resize-none leading-normal"
+                                            placeholder="在这里输入一句话，比如：“一款极简奢华的钛合金骨架、配以深海蓝液体、晶莹剔透磨砂质地的沙龙香水”"
+                                            value={productInputText}
+                                            onChange={(e) => setProductInputText(e.target.value)}
+                                        />
+                                        <button
+                                            onClick={handleExtractDimensions}
+                                            disabled={isExtractingDimensions}
+                                            className={`py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                                                isExtractingDimensions 
+                                                ? 'bg-slate-850 text-slate-500 cursor-not-allowed'
+                                                : 'bg-blue-600 hover:bg-blue-500 text-slate-100 shadow-md shadow-blue-500/5'
+                                            }`}
+                                        >
+                                            {isExtractingDimensions ? (
+                                                <>
+                                                    <div className="w-3.5 h-3.5 border-2 border-slate-500 border-t-transparent rounded-full animate-spin"></div>
+                                                    <span>正在解构中...</span>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Icons.Sparkles />
+                                                    <span>✨ 智能一键解析 8 维设定</span>
+                                                </>
+                                            )}
+                                        </button>
+                                    </div>
+
+                                    <div className="flex justify-between items-center mt-2">
+                                        <label className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">2. 8维美学数值明细 (可自由微调)</label>
+                                        <span className="text-[9px] text-blue-400">快速套用模板 ➡️</span>
+                                    </div>
+                                    
+                                    {/* Product Presets */}
+                                    <div className="flex gap-1.5 flex-wrap">
+                                        {PRODUCT_PRESETS.map((p, idx) => (
+                                            <button 
+                                                key={idx}
+                                                onClick={() => loadPreset(p)}
+                                                className="text-[10px] bg-slate-900 hover:bg-slate-800 border border-slate-800 px-2 py-1 rounded-lg transition text-slate-300 hover:border-blue-500/30"
+                                            >
+                                                {p.name}
+                                            </button>
+                                        ))}
+                                    </div>
+
+                                    {/* The 8 Dimension Input Form */}
+                                    <div className="space-y-2.5 bg-slate-900/40 p-3 rounded-2xl border border-slate-800 text-[11px]">
+                                        <div>
+                                            <span className="text-blue-400 font-semibold block mb-0.5">① 产品主体</span>
+                                            <input 
+                                                type="text" 
+                                                className="w-full bg-slate-950 border border-slate-850 focus:border-blue-500 rounded-lg px-2.5 py-1.5 text-slate-200 outline-none transition"
+                                                value={productParams.subject}
+                                                onChange={(e) => setProductParams({...productParams, subject: e.target.value})}
+                                            />
+                                        </div>
+                                        <div>
+                                            <span className="text-blue-400 font-semibold block mb-0.5">② 形态比例</span>
+                                            <input 
+                                                type="text" 
+                                                className="w-full bg-slate-950 border border-slate-850 focus:border-blue-500 rounded-lg px-2.5 py-1.5 text-slate-200 outline-none transition"
+                                                value={productParams.proportion}
+                                                onChange={(e) => setProductParams({...productParams, proportion: e.target.value})}
+                                            />
+                                        </div>
+                                        <div>
+                                            <span className="text-blue-400 font-semibold block mb-0.5">③ 结构细节</span>
+                                            <input 
+                                                type="text" 
+                                                className="w-full bg-slate-950 border border-slate-850 focus:border-blue-500 rounded-lg px-2.5 py-1.5 text-slate-200 outline-none transition"
+                                                value={productParams.details}
+                                                onChange={(e) => setProductParams({...productParams, details: e.target.value})}
+                                            />
+                                        </div>
+                                        <div>
+                                            <span className="text-blue-400 font-semibold block mb-0.5">④ 材质颜色</span>
+                                            <input 
+                                                type="text" 
+                                                className="w-full bg-slate-950 border border-slate-850 focus:border-blue-500 rounded-lg px-2.5 py-1.5 text-slate-200 outline-none transition"
+                                                value={productParams.materialColor}
+                                                onChange={(e) => setProductParams({...productParams, materialColor: e.target.value})}
+                                            />
+                                        </div>
+                                        <div>
+                                            <span className="text-blue-400 font-semibold block mb-0.5">⑤ 机位构图</span>
+                                            <input 
+                                                type="text" 
+                                                className="w-full bg-slate-950 border border-slate-850 focus:border-blue-500 rounded-lg px-2.5 py-1.5 text-slate-200 outline-none transition"
+                                                value={productParams.composition}
+                                                onChange={(e) => setProductParams({...productParams, composition: e.target.value})}
+                                            />
+                                        </div>
+                                        <div>
+                                            <span className="text-blue-400 font-semibold block mb-0.5">⑥ 光线背景</span>
+                                            <input 
+                                                type="text" 
+                                                className="w-full bg-slate-950 border border-slate-850 focus:border-blue-500 rounded-lg px-2.5 py-1.5 text-slate-200 outline-none transition"
+                                                value={productParams.lightingBg}
+                                                onChange={(e) => setProductParams({...productParams, lightingBg: e.target.value})}
+                                            />
+                                        </div>
+                                        <div>
+                                            <span className="text-blue-400 font-semibold block mb-0.5">⑦ 品牌气质</span>
+                                            <input 
+                                                type="text" 
+                                                className="w-full bg-slate-950 border border-slate-850 focus:border-blue-500 rounded-lg px-2.5 py-1.5 text-slate-200 outline-none transition"
+                                                value={productParams.brandAura}
+                                                onChange={(e) => setProductParams({...productParams, brandAura: e.target.value})}
+                                            />
+                                        </div>
+                                        <div>
+                                            <span className="text-blue-400 font-semibold block mb-0.5">⑧ 负面约束</span>
+                                            <input 
+                                                type="text" 
+                                                className="w-full bg-slate-950 border border-slate-850 focus:border-blue-500 rounded-lg px-2.5 py-1.5 text-slate-200 outline-none transition"
+                                                value={productParams.negativeConstraints}
+                                                onChange={(e) => setProductParams({...productParams, negativeConstraints: e.target.value})}
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {}
+                            {/* Image Uploader */}
+                            <div className="bg-slate-900/50 border border-dashed border-slate-800 hover:border-slate-700 transition rounded-2xl p-3">
+                                <div className="flex justify-between items-center mb-1.5">
+                                    <span className="text-[10px] text-slate-400 font-medium">视觉概念参考图 (多模态, 最多5张)</span>
+                                    {uploadedImages.length > 0 && (
+                                        <button 
+                                            onClick={() => { setUploadedImages([]); triggerNotification('已清空所有参考图', 'info'); }}
+                                            className="text-[9px] text-red-400 hover:text-red-350 transition"
+                                        >
+                                            全部清空
+                                        </button>
+                                    )}
+                                </div>
+                                
+                                {uploadedImages.length > 0 && (
+                                    <div className="grid grid-cols-5 gap-1.5 mb-2.5">
+                                        {uploadedImages.map((img, idx) => (
+                                            <div key={img.id} className="relative rounded-lg overflow-hidden border border-slate-800 bg-slate-950 aspect-square group shadow">
+                                                <img 
+                                                    src={img.previewUrl} 
+                                                    alt={`Reference ${idx + 1}`} 
+                                                    className="w-full h-full object-cover" 
+                                                />
+                                                <button
+                                                    onClick={() => handleRemoveUploadedImage(img.id)}
+                                                    className="absolute inset-0 bg-slate-950/80 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-red-400 hover:text-red-300 font-bold text-xs"
+                                                    title="移除此图"
+                                                >
+                                                    ✕
+                                                </button>
+                                                <div className="absolute bottom-0 left-0 right-0 bg-slate-950/80 text-[8px] text-center text-slate-400 py-0.5 border-t border-slate-800/50 font-mono">
+                                                    #{idx + 1}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+
+                                {uploadedImages.length < 5 && (
+                                    <label className="flex flex-col items-center justify-center py-4 cursor-pointer hover:bg-slate-850/50 rounded-lg border border-slate-850/60 transition">
+                                        <div className="flex items-center gap-2 text-xs text-slate-400 font-semibold hover:text-blue-400">
+                                            <Icons.Image />
+                                            <span>上传灵感参考图 ({uploadedImages.length}/5)</span>
+                                        </div>
+                                        <span className="text-[9px] text-slate-500 mt-0.5">支持批量选择，AI 将分析并延展一致性</span>
+                                        <input 
+                                            type="file" 
+                                            accept="image/*" 
+                                            multiple
+                                            className="hidden" 
+                                            onChange={handleImageUpload} 
+                                        />
+                                    </label>
+                                )}
+                            </div>
+
+                            {/* Grid format choice */}
+                            <div className="flex flex-col gap-2">
+                                <label className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">3. 分镜大底排版规格</label>
+                                <div className="grid grid-cols-4 gap-1.5">
+                                    {[
+                                        { id: '2x2', label: '2 x 2', desc: '4个镜头' },
+                                        { id: '3x3', label: '3 x 3', desc: '9个镜头' },
+                                        { id: '4x4', label: '4 x 4', desc: '16个镜头' },
+                                        { id: '5x5', label: '5 x 5', desc: '25个镜头' },
+                                    ].map(item => (
+                                        <button
+                                            key={item.id}
+                                            onClick={() => setLayout(item.id)}
+                                            className={`p-2 rounded-xl border transition-all text-center ${
+                                                layout === item.id 
+                                                ? 'bg-blue-500/10 border-blue-500 text-blue-300 font-bold' 
+                                                : 'bg-slate-950 border-slate-850 text-slate-400 hover:border-slate-800'
+                                            }`}
+                                        >
+                                            <div className="text-xs">{item.label}</div>
+                                            <div className="text-[8px] opacity-70 mt-0.5">{item.desc}</div>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Style presets */}
+                            <div className="flex flex-col gap-1.5">
+                                <label className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">4. 手绘与渲染艺术风格</label>
+                                <div className="grid grid-cols-1 gap-1">
+                                    {STYLE_PRESETS.map(preset => (
+                                        <button
+                                            key={preset.id}
+                                            onClick={() => setArtStyle(preset.id)}
+                                            className={`flex items-center justify-between p-2.5 rounded-xl border text-xs transition-all ${
+                                                artStyle === preset.id
+                                                ? 'bg-slate-800 border-slate-700 text-slate-200 font-medium'
+                                                : 'bg-transparent border-transparent text-slate-400 hover:bg-slate-850/50 hover:text-slate-300'
+                                            }`}
+                                        >
+                                            <span>{preset.name}</span>
+                                            {artStyle === preset.id && <div className="w-1.5 h-1.5 rounded-full bg-blue-500"></div>}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Camera Aspect Ratio */}
+                            <div className="flex flex-col gap-1.5">
+                                <label className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">5. 画面长宽比</label>
+                                <div className="grid grid-cols-3 gap-1.5">
+                                    {RATIO_PRESETS.map(ratio => (
+                                        <button
+                                            key={ratio.id}
+                                            onClick={() => setAspectRatio(ratio.id)}
+                                            className={`py-1.5 px-1 rounded-xl border text-[11px] transition-all text-center ${
+                                                aspectRatio === ratio.id
+                                                ? 'bg-slate-800 border-slate-700 text-slate-200 font-medium'
+                                                : 'bg-transparent border-transparent text-slate-500 hover:bg-slate-850/50 hover:text-slate-300'
+                                            }`}
+                                        >
+                                            {ratio.name}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Trigger actions */}
+                            <div className="mt-auto pt-4 border-t border-slate-800 flex flex-col gap-2">
+                                <button
+                                    onClick={handleGenerateScript}
+                                    disabled={isGeneratingScript}
+                                    className={`w-full py-3.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 tracking-wider transition duration-300 shadow-xl ${
+                                        isGeneratingScript 
+                                        ? 'bg-slate-800 text-slate-500 cursor-not-allowed' 
+                                        : 'bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-500 hover:to-blue-600 text-white shadow-blue-500/10 hover:shadow-blue-500/20 transform hover:-translate-y-0.5'
+                                    }`}
+                                >
+                                    {isGeneratingScript ? (
+                                        <>
+                                            <div className="w-4 h-4 border-2 border-slate-500 border-t-transparent rounded-full animate-spin"></div>
+                                            <span>美学极速构建中 ({layout})...</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Icons.Sparkles />
+                                            <span>一键解构生成分镜脚本大纲</span>
+                                        </>
+                                    )}
+                                </button>
+
+                                {frames.length > 0 && (
+                                    <button
+                                        onClick={handleGenerateAllImages}
+                                        className="w-full py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition"
+                                    >
+                                        <Icons.Image />
+                                        <span>智能批量手绘渲染全画幅分镜</span>
+                                    </button>
+                                )}
+                            </div>
+                        </aside>
+
+                        {}
+                        <main className="flex-1 flex flex-col min-h-0 bg-slate-950">
+                            
+                            {/* Workspace Sub Header Tabs */}
+                            <div className="border-b border-slate-800 bg-slate-900/60 p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 no-print shrink-0">
+                                <div className="flex items-center gap-2">
+                                    <span className="text-xs text-slate-400">显示架构：</span>
+                                    <div className="flex bg-slate-950 p-1 rounded-lg border border-slate-850">
+                                        <button
+                                            onClick={() => setActiveTab('grid')}
+                                            className={`px-3 py-1.5 rounded-md text-xs font-medium transition flex items-center gap-1.5 ${
+                                                activeTab === 'grid' ? 'bg-slate-850 text-blue-400' : 'text-slate-400 hover:text-slate-200'
+                                            }`}
+                                        >
+                                            <Icons.Grid />
+                                            <span>分镜网格</span>
+                                        </button>
+                                        <button
+                                            onClick={() => setActiveTab('list')}
+                                            className={`px-3 py-1.5 rounded-md text-xs font-medium transition flex items-center gap-1.5 ${
+                                                activeTab === 'list' ? 'bg-slate-850 text-blue-400' : 'text-slate-400 hover:text-slate-200'
+                                            }`}
+                                        >
+                                            <Icons.List />
+                                            <span>详细台账表</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {frames.length > 0 && (
+                                    <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                                        <button
+                                            onClick={handleMergeAndExportImage}
+                                            disabled={isMergingImages}
+                                            className="px-3 py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 rounded-lg text-xs font-bold transition flex items-center gap-1.5"
+                                            title="将所有分镜原画及下方的文案拼接成单张大图下载"
+                                        >
+                                            {isMergingImages ? (
+                                                <div className="w-3 h-3 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin"></div>
+                                            ) : (
+                                                <Icons.PhotoExport />
+                                            )}
+                                            <span>📸 拼接成单张分镜大图 (配文案)</span>
+                                        </button>
+
+                                        <button
+                                            onClick={handleExportOnlyTextScript}
+                                            className="px-3 py-1.5 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 text-sky-300 rounded-lg text-xs font-bold transition flex items-center gap-1.5"
+                                            title="只导出文字分镜台账，过滤所有图片"
+                                        >
+                                            <Icons.TextExport />
+                                            <span>📝 导出纯文字文案脚本</span>
+                                        </button>
+
+                                        <div className="h-4 w-[1px] bg-slate-800 mx-1"></div>
+
+                                        <button
+                                            onClick={handleExportJSON}
+                                            className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-medium text-slate-300 transition flex items-center gap-1 border border-slate-700"
+                                            title="导出底层JSON数据结构"
+                                        >
+                                            <Icons.Download />
+                                            <span>数据 JSON</span>
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Workspace Center Screen */}
+                            <div className="flex-1 overflow-y-auto p-5 md:p-8">
+                                {frames.length === 0 ? (
+                                    <div className="h-full flex flex-col items-center justify-center text-center max-w-xl mx-auto my-12">
+                                        <div className="w-16 h-16 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center text-blue-400 mb-6 shadow-xl">
+                                            <Icons.Sparkles />
+                                        </div>
+                                        <h3 className="text-lg font-bold text-slate-200">创作者工作室 · 等待大纲启动</h3>
+                                        <p className="text-xs text-slate-400 mt-2 leading-relaxed">
+                                            在左侧选择 <strong className="text-blue-400">“8维商业产品模式”</strong>，点击预设模板。您可以自行微调产品的主体细节、颜色材质和负面约定，让 AI 解构电影级/广告宣传级的顶级分镜脚本。
+                                        </p>
+                                        <div className="mt-8 p-4 bg-slate-900/60 rounded-2xl border border-slate-850/80 text-left w-full text-[11px]">
+                                            <h4 className="text-xs font-bold uppercase text-slate-300 tracking-wider mb-2 flex items-center gap-1">
+                                                💡 8维美学模型特色
+                                            </h4>
+                                            <ul className="text-slate-400 space-y-2 list-disc list-inside">
+                                                <li><strong>品牌气质：</strong> 通过定制特定的品牌精神（例如：低碳先锋、极简包豪斯），AI 会自适应选择光影质感。</li>
+                                                <li><strong>负面约束：</strong> 强制过滤“高光过曝、反射杂乱、材质粗糙”，最大程度提高高拟真 Imagen 生成原画表现。</li>
+                                                <li><strong>[新] 复合导出：</strong> 生成完原画后，点击顶部 “📸 拼接成单张分镜大图”，即可自动生成图文并茂的完整分镜表格海报。</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <>
+                                        {activeTab === 'grid' && (
+                                            <div className={`grid gap-5 ${
+                                                layout === '2x2' ? 'grid-cols-1 md:grid-cols-2' :
+                                                layout === '3x3' ? 'grid-cols-1 md:grid-cols-3' :
+                                                layout === '4x4' ? 'grid-cols-2 lg:grid-cols-4' :
+                                                'grid-cols-2 lg:grid-cols-5'
+                                            }`}>
+                                                {frames.map((frame, index) => (
+                                                    <div 
+                                                        key={frame.id} 
+                                                        className="group bg-slate-900/60 rounded-2xl border border-slate-800/80 hover:border-slate-750 p-4 transition-all duration-300 flex flex-col relative overflow-hidden"
+                                                    >
+                                                        {/* Frame index indicator */}
+                                                        <div className="absolute top-6 left-6 z-10 bg-slate-950/95 backdrop-blur-md px-2.5 py-1 rounded-lg text-xs font-bold text-blue-400 border border-slate-800 shadow-lg">
+                                                            #{frame.frameNum} 镜
+                                                        </div>
+
+                                                        {/* Aspect ratio frame preview wrapper */}
+                                                        <div className={`relative bg-slate-950 rounded-xl overflow-hidden border border-slate-850 w-full mb-3.5 ${
+                                                            RATIO_PRESETS.find(r => r.id === aspectRatio)?.aspect || 'aspect-video'
+                                                        }`}>
+                                                            {frame.imageUrl ? (
+                                                                <img 
+                                                                    src={frame.imageUrl} 
+                                                                    alt={`Frame ${frame.frameNum}`}
+                                                                    className="w-full h-full object-cover transition duration-300 group-hover:scale-[1.02]"
+                                                                />
+                                                            ) : (
+                                                                <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center">
+                                                                    {imageGenerationProgress[frame.id] === 'loading' ? (
+                                                                        <div className="flex flex-col items-center gap-2.5">
+                                                                            <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                                                                            <span className="text-[10px] text-slate-400">高精原画极速加载中...</span>
+                                                                        </div>
+                                                                    ) : (
+                                                                        <button 
+                                                                            onClick={() => handleGenerateImage(index)}
+                                                                            className="px-3.5 py-2 bg-slate-900 hover:bg-slate-850 border border-slate-800 rounded-lg text-xs font-semibold text-slate-300 flex items-center gap-1.5 transition hover:text-blue-400 hover:border-blue-500/30"
+                                                                        >
+                                                                            <Icons.Image />
+                                                                            <span>绘制此镜</span>
+                                                                        </button>
+                                                                    )}
+                                                                </div>
+                                                            )}
+
+                                                            {frame.imageUrl && (
+                                                                <div className="absolute bottom-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                                    <button
+                                                                        onClick={() => handleGenerateImage(index)}
+                                                                        title="重新生成图片"
+                                                                        className="p-1.5 bg-slate-950/85 backdrop-blur border border-slate-800 hover:border-blue-500 rounded-lg text-blue-400 transition"
+                                                                    >
+                                                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 12H18"/></svg>
+                                                                    </button>
+                                                                </div>
+                                                            )}
+                                                        </div>
+
+                                                        {/* Script Details */}
+                                                        <div className="flex-1 flex flex-col gap-2.5">
+                                                            {/* Camera Action Input */}
+                                                            <div className="flex flex-col gap-0.5">
+                                                                <span className="text-[9px] uppercase tracking-wider text-slate-500 font-bold">🎬 机位构图 & 运镜</span>
+                                                                <input 
+                                                                    type="text"
+                                                                    className="bg-transparent border-b border-transparent focus:border-slate-700 text-blue-300 font-bold text-xs py-0.5 outline-none transition-colors"
+                                                                    value={frame.cameraAngle}
+                                                                    onChange={(e) => handleUpdateFrameDetails(index, 'cameraAngle', e.target.value)}
+                                                                />
+                                                            </div>
+
+                                                            {/* Visual Description Input */}
+                                                            <div className="flex flex-col gap-0.5">
+                                                                <span className="text-[9px] uppercase tracking-wider text-slate-500 font-bold">👁️ 画面视觉设定 (材质/细节/光影)</span>
+                                                                <textarea 
+                                                                    className="bg-transparent border border-transparent focus:border-slate-850 hover:border-slate-800 rounded-lg text-xs py-1 px-1.5 text-slate-200 outline-none resize-none leading-relaxed min-h-[55px] transition"
+                                                                    value={frame.visualDescription}
+                                                                    onChange={(e) => handleUpdateFrameDetails(index, 'visualDescription', e.target.value)}
+                                                                />
+                                                            </div>
+
+                                                            {/* Audio Detail Input */}
+                                                            <div className="flex flex-col gap-0.5 mt-auto">
+                                                                <span className="text-[9px] uppercase tracking-wider text-slate-500 font-bold">🔊 高端配乐 / 商业解说</span>
+                                                                <input 
+                                                                    type="text"
+                                                                    className="bg-transparent border-b border-transparent focus:border-slate-700 text-xs py-0.5 text-slate-400 outline-none transition-colors"
+                                                                    value={frame.audioDialogue}
+                                                                    onChange={(e) => handleUpdateFrameDetails(index, 'audioDialogue', e.target.value)}
+                                                                />
+                                                            </div>
+
+                                                            {/* Prompt editor trigger button */}
+                                                            <div className="pt-2 border-t border-slate-850 flex items-center justify-between">
+                                                                <button
+                                                                    onClick={() => setEditingFrame(index)}
+                                                                    className="text-[10px] text-slate-500 hover:text-slate-300 flex items-center gap-1 transition-colors"
+                                                                >
+                                                                    <Icons.Edit />
+                                                                    <span>编辑核心 AI 提示词</span>
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+
+                                        {activeTab === 'list' && (
+                                            <div className="bg-slate-900/40 rounded-2xl border border-slate-800 overflow-hidden">
+                                                <table className="w-full text-left border-collapse">
+                                                    <thead>
+                                                        <tr className="border-b border-slate-800 bg-slate-900/80 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                                                            <th className="py-4 px-5 w-16 text-center">镜号</th>
+                                                            <th className="py-4 px-5 w-48">视觉效果 (高精图像)</th>
+                                                            <th className="py-4 px-5 w-44">机位运镜方式</th>
+                                                            <th className="py-4 px-5">画面详述 (8维还原)</th>
+                                                            <th className="py-4 px-5 w-64">商业解说/高端音效</th>
+                                                            <th className="py-4 px-5 w-24 no-print">操作</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody className="divide-y divide-slate-850/80 text-xs">
+                                                        {frames.map((frame, index) => (
+                                                            <tr key={frame.id} className="hover:bg-slate-900/20 transition-all">
+                                                                <td className="py-4 px-5 text-center font-bold text-blue-500 bg-slate-900/10 text-sm">
+                                                                    #{frame.frameNum}
+                                                                </td>
+                                                                <td className="py-4 px-5">
+                                                                    <div className={`relative bg-slate-950 rounded-lg overflow-hidden border border-slate-850 max-w-[160px] aspect-video flex items-center justify-center`}>
+                                                                        {frame.imageUrl ? (
+                                                                            <img src={frame.imageUrl} alt={`Frame ${frame.frameNum}`} className="w-full h-full object-cover" />
+                                                                        ) : (
+                                                                            <button 
+                                                                                onClick={() => handleGenerateImage(index)}
+                                                                                className="p-1.5 bg-slate-900 text-[10px] border border-slate-800 text-slate-400 rounded hover:text-slate-200 transition"
+                                                                            >
+                                                                                {imageGenerationProgress[frame.id] === 'loading' ? '正在渲染...' : '生成原画'}
+                                                                            </button>
+                                                                        )}
+                                                                    </div>
+                                                                </td>
+                                                                <td className="py-4 px-5">
+                                                                    <textarea 
+                                                                        className="w-full bg-transparent focus:bg-slate-950 border border-transparent focus:border-slate-800 rounded px-2 py-1 text-blue-300 font-bold outline-none resize-none transition"
+                                                                        rows="2"
+                                                                        value={frame.cameraAngle}
+                                                                        onChange={(e) => handleUpdateFrameDetails(index, 'cameraAngle', e.target.value)}
+                                                                    />
+                                                                </td>
+                                                                <td className="py-4 px-5">
+                                                                    <textarea 
+                                                                        className="w-full bg-transparent focus:bg-slate-950 border border-transparent focus:border-slate-800 rounded px-2 py-1 text-slate-200 outline-none resize-none leading-relaxed transition"
+                                                                        rows="3"
+                                                                        value={frame.visualDescription}
+                                                                        onChange={(e) => handleUpdateFrameDetails(index, 'visualDescription', e.target.value)}
+                                                                    />
+                                                                </td>
+                                                                <td className="py-4 px-5">
+                                                                    <textarea 
+                                                                        className="w-full bg-transparent focus:bg-slate-950 border border-transparent focus:border-slate-800 rounded px-2 py-1 text-slate-400 outline-none resize-none transition"
+                                                                        rows="2"
+                                                                        value={frame.audioDialogue}
+                                                                        onChange={(e) => handleUpdateFrameDetails(index, 'audioDialogue', e.target.value)}
+                                                                    />
+                                                                </td>
+                                                                <td className="py-4 px-5 no-print">
+                                                                    <div className="flex flex-col gap-1.5">
+                                                                        <button 
+                                                                            onClick={() => handleGenerateImage(index)}
+                                                                            className="px-2 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-medium text-slate-300 rounded transition"
+                                                                        >
+                                                                            重新渲染
+                                                                        </button>
+                                                                        <button 
+                                                                            onClick={() => setEditingFrame(index)}
+                                                                            className="text-[10px] text-slate-500 hover:text-slate-300 text-center transition-colors"
+                                                                        >
+                                                                            修改提示词
+                                                                        </button>
+                                                                    </div>
+                                                                </td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+                            </div>
+                        </main>
+                    </div>
+
+                    {}
+                    {editingFrame !== null && (
+                        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                            <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-xl p-6 shadow-2xl relative">
+                                <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2 mb-1">
+                                    <Icons.Edit />
+                                    <span>编辑第 {frames[editingFrame]?.frameNum} 镜原画提示词 (English Prompt)</span>
+                                </h3>
+                                <p className="text-xs text-slate-400 mb-4">
+                                    此提示词由 Gemini 自动解构产生。在此处手动优化以提高渲染还原度。
+                                </p>
+
+                                <textarea
+                                    className="w-full h-36 bg-slate-950 border border-slate-800 focus:border-blue-500 rounded-xl p-3 text-xs text-slate-300 outline-none resize-none leading-relaxed mb-4 font-mono"
+                                    value={frames[editingFrame]?.imagePrompt || ''}
+                                    onChange={(e) => handleUpdateFrameDetails(editingFrame, 'imagePrompt', e.target.value)}
+                                />
+
+                                <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-850 text-[10px] text-slate-500 mb-6 leading-relaxed">
+                                    <strong>💡 专业贴士：</strong> 在提示词中描述材质的光散射 (e.g., subsurface scattering) 或高级渲染器术语 (e.g., raytraced reflections) 能获得惊人的商业大片观感。
+                                </div>
+
+                                <div className="flex justify-end gap-3">
+                                    <button
+                                        onClick={() => setEditingFrame(null)}
+                                        className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold transition"
+                                    >
+                                        取消
+                                    </button>
+                                    <button
+                                        onClick={() => {
+                                            setEditingFrame(null);
+                                            handleGenerateImage(editingFrame);
+                                        }}
+                                        className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-slate-100 rounded-xl text-xs font-bold transition flex items-center gap-1 shadow-lg shadow-blue-500/10"
+                                    >
+                                        <Icons.Sparkles />
+                                        <span>保存并立即重绘</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Print Layout Engine (Optimized for standard A4 paper sizing) */}
+                    <div className="hidden print:block p-8 bg-white text-slate-900">
+                        <div className="border-b-4 border-slate-900 pb-3 mb-6">
+                            <h1 className="text-2xl font-extrabold tracking-wider uppercase text-slate-900">COMMERCIAL STORYBOARD / DESIGN FLOW</h1>
+                            <div className="flex justify-between items-center text-[10px] mt-1.5 text-slate-600 font-medium">
+                                <span>分镜模式: {mode === 'product' ? '8维高端产品商业模式' : '经典叙事模式'}</span>
+                                <span>排版规格: {layout}</span>
+                                <span>画幅比率: {aspectRatio}</span>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-5 print-grid">
+                            {frames.map(frame => (
+                                <div key={frame.id} className="border border-slate-300 rounded-xl p-4 bg-white text-slate-900 flex flex-col gap-3 break-inside-avoid print-card">
+                                    <div className="flex justify-between items-center border-b border-slate-200 pb-1.5">
+                                        <span className="font-extrabold text-sm text-slate-900"># {frame.frameNum} 镜头</span>
+                                        <span className="text-[10px] bg-slate-100 px-2 py-0.5 rounded text-slate-700 border border-slate-200">{frame.cameraAngle}</span>
+                                    </div>
+                                    
+                                    <div className="bg-slate-50 border border-slate-200 rounded overflow-hidden aspect-video relative flex items-center justify-center">
+                                        {frame.imageUrl ? (
+                                            <img src={frame.imageUrl} alt={`Frame ${frame.frameNum}`} className="w-full h-full object-cover" />
+                                        ) : (
+                                            <span className="text-xs text-slate-400">[ 画面未渲染 / 见文字详情 ]</span>
+                                        )}
+                                    </div>
+
+                                    <div className="text-[11px] space-y-1.5 leading-relaxed">
+                                        <div>
+                                            <strong className="text-slate-800">视觉设定：</strong>
+                                            <span className="text-slate-700">{frame.visualDescription}</span>
+                                        </div>
+                                        <div>
+                                            <strong className="text-slate-800">解说与配乐：</strong>
+                                            <span className="text-slate-600 italic">"{frame.audioDialogue}"</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        const container = document.getElementById('root');
+        const root = ReactDOM.createRoot(container);
+        root.render(<App />);
+    </script>
+</body>
+</html>
